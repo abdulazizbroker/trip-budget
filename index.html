@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip Budget</title>
+<style>
+  :root{
+    --mint:#9fe3c5; --mint-d:#2fa77c; --mint-deep:#1f8a62; --mint-l:#eafaf3;
+    --ink:#17392e; --muted:#6b8a80; --card:#ffffff; --line:#d7f0e4; --red:#d9675a; --redink:#9c3d33;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; padding:28px 18px 60px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:radial-gradient(1200px 600px at 10% -10%,#d3f5e5 0%,transparent 60%),
+               radial-gradient(900px 500px at 110% 10%,#c4efdc 0%,transparent 55%),#eefcf5;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  header.top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+  h1{margin:0;font-size:30px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:14px;margin-top:4px}
+  .chip{background:var(--mint);color:var(--mint-deep);font-weight:700;padding:8px 14px;border-radius:99px;font-size:13px;white-space:nowrap}
+  .card{background:var(--card);border-radius:20px;padding:18px 20px;box-shadow:0 8px 28px rgba(47,167,124,.12);border:1px solid rgba(159,227,197,.5)}
+  .label{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+  .big{font-size:28px;font-weight:750;margin-top:6px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .small{font-size:13px;color:var(--muted);margin-top:4px}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:18px}
+  .hero{background:linear-gradient(135deg,#9fe3c5 0%,#63cfa0 100%);color:#0f3327;border:none}
+  .hero .label,.hero .small{color:#1d5a44}
+  .hero .big{font-size:34px}
+  .cats,.trips{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:18px}
+  .cat .top,.trip-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .cat h3,.trip-title{margin:0;font-size:15px}
+  .tag{font-size:11px;background:var(--mint-l);color:var(--mint-deep);padding:4px 9px;border-radius:99px;font-weight:600;white-space:nowrap}
+  .bar{height:9px;background:var(--mint-l);border-radius:99px;overflow:hidden;margin:14px 0 10px}
+  .bar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--mint),var(--mint-d));transition:width .35s ease}
+  .bar>span.over{background:var(--red)}
+  .split{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+  .panel{margin-bottom:18px}
+  .panel h2{margin:0 0 4px;font-size:18px}
+  .hint{color:var(--muted);font-size:13px;margin:0 0 14px}
+  form.add{display:grid;grid-template-columns:1fr 1.1fr 1.6fr 1fr auto;gap:10px;align-items:end}
+  .f{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:600;min-width:0}
+  input,select{font:inherit;font-size:15px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfffd;color:var(--ink);min-width:0;width:100%}
+  input:focus,select:focus{outline:2px solid var(--mint);border-color:transparent}
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font-weight:700;background:var(--mint-d);color:#fff;transition:transform .08s ease,filter .2s}
+  button:hover{filter:brightness(1.06)} button:active{transform:scale(.98)}
+  button.ghost{background:var(--mint-l);color:var(--mint-deep)}
+  button.danger{background:#fdecea;color:#b9473a}
+  button.linkish{background:none;color:var(--mint-deep);padding:6px 4px}
+  .trip-card{text-align:left;color:var(--ink);background:var(--card);border-radius:20px;padding:18px 20px;box-shadow:0 8px 28px rgba(47,167,124,.12);border:1px solid rgba(159,227,197,.5);font:inherit;width:100%}
+  .trip-card:hover{transform:translateY(-2px)}
+  .newcard{display:flex;align-items:center;justify-content:center;min-height:150px;border:2px dashed #9fe3c5;background:transparent;color:var(--mint-deep);box-shadow:none;font-size:15px}
+  .dayhead{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mint-deep);margin:20px 0 8px;padding:0 4px}
+  .tx{display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);margin-bottom:8px}
+  .txcat{font-size:12px;padding:5px 11px;border-radius:99px;background:var(--mint-l);color:var(--mint-deep);font-weight:700;white-space:nowrap}
+  .txitem{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .blank{color:var(--muted);font-style:italic}
+  .txamt{font-weight:750;font-size:16px;font-variant-numeric:tabular-nums}
+  .del{background:none;color:var(--muted);padding:2px 9px;font-size:20px;line-height:1;border-radius:9px}
+  .del:hover{background:#fdecea;color:#b9473a}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
+  details summary{cursor:pointer;color:var(--mint-deep);font-weight:700;font-size:15px;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"+ "} details[open] summary::before{content:"– "}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
+  .rowline{display:flex;gap:8px;align-items:center}
+  .rowline input{flex:1}
+  .actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .note{font-size:12px;color:var(--muted);margin-top:10px}
+  @media (max-width:760px){
+    form.add{grid-template-columns:1fr 1fr} form.add button{grid-column:1/-1}
+    .tx{grid-template-columns:auto 1fr auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="app"></div>
+</div>
+
+<datalist id="codes"></datalist>
+
+<script>
+(function(){
+  const LOCAL_KEY = 'trip-budget-trips-v3';
+  const HOME = 'CAD';
+  const CODES = ['CNY','JPY','USD','EUR','GBP','KRW','THB','VND','INR','AUD','CAD','HKD','SGD','TWD','PHP','IDR','MYR','AED','TRY','MXN','BRL','CHF','SEK','NZD','ZAR','EGP','MAD','NOK','DKK','CZK','HUF','PLN','ILS','CLP','PEN','COP','ARS','QAR','SAR'];
+  const PRESET_CHINA = {name:'China 2026', country:'China', currency:'CNY', start:'2026-12-20', end:'2026-12-31', rate:4.63,
+    budgets:{food:3473, shop:4051, transport:926, fun:1968, buffer:1158}};
+
+  const $ = s => document.querySelector(s);
+  const app = $('#app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pad = n => String(n).padStart(2,'0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const todayIso = () => iso(new Date());
+  const addDays = (s,n) => { const d = new Date(s+'T12:00'); d.setDate(d.getDate()+n); return iso(d); };
+  const shortDate = s => new Date(s+'T12:00').toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+  const longDate = s => new Date(s+'T12:00').toLocaleDateString('en-CA',{weekday:'long',month:'short',day:'numeric'});
+  const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const defaultCats = () => [
+    {id:'food', name:'Food', budget:0},
+    {id:'shop', name:'Shopping', budget:0, note:'clothes, gifts, gadgets, smokes'},
+    {id:'transport', name:'Transport', budget:0},
+    {id:'fun', name:'Excursions & fun', budget:0},
+    {id:'stay', name:'Accommodation', budget:0},
+    {id:'health', name:'Health & pharmacy', budget:0},
+    {id:'buffer', name:'Buffer', budget:0}
+  ];
+
+  // ---------- money & time helpers ----------
+  const fmtCache = {};
+  function money(code, n){
+    const v = Math.round(Number(n) || 0);
+    try{
+      if(!fmtCache[code]) fmtCache[code] = new Intl.NumberFormat('en-US',{style:'currency',currency:code,currencyDisplay:'narrowSymbol',maximumFractionDigits:0});
+      return fmtCache[code].format(v);
+    }catch(e){ return code + ' ' + v.toLocaleString('en-US'); }
+  }
+  function home(n, t){
+    if(!t.rate) return 'set a rate for C$';
+    const v = Math.round((Number(n) || 0) / t.rate);
+    return (v < 0 ? '−' : '') + 'C$' + Math.abs(v).toLocaleString('en-US');
+  }
+  function tripDays(t){
+    const out = [];
+    if(!t.start || !t.end) return out;
+    let s = t.start;
+    while(s <= t.end && out.length < 400){ out.push(s); s = addDays(s,1); }
+    return out;
+  }
+  function curIdx(days){
+    if(!days.length) return 0;
+    const i = days.indexOf(todayIso());
+    if(i !== -1) return i;
+    return todayIso() < days[0] ? 0 : days.length - 1;
+  }
+  function spentThrough(t, cid, idx, days){
+    let s = 0;
+    t.tx.forEach(x => {
+      if(x.cat !== cid) return;
+      const di = days.indexOf(x.date);
+      if(di !== -1 && di <= idx) s += x.amount;
+    });
+    return s;
+  }
+  const allocated = (c, idx, n) => n ? c.budget / n * (idx + 1) : 0;
+  function totalLeft(t, idx, days){
+    return t.cats.reduce((a,c) => a + allocated(c, idx, days.length) - spentThrough(t, c.id, idx, days), 0);
+  }
+  const totalBudget = t => t.cats.reduce((a,c) => a + (Number(c.budget)||0), 0);
+  const totalSpent = t => t.tx.reduce((a,x) => a + x.amount, 0);
+  const curTrip = () => trips.find(x => x.id === currentId);
+
+  // ---------- storage ----------
+  let mode = 'local', dbNs = null, uidVal = null, trips = [];
+  let view = 'list', currentId = null, draft = null, sticky = {cat:null, date:null}, settingsOpen = false;
+
+  function loadLocal(){
+    try{ return JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; }catch(e){ return []; }
+  }
+  function saveLocal(){
+    try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(trips)); }catch(e){}
+  }
+  function writeTrip(t){
+    trips = trips.some(x => x.id === t.id) ? trips.map(x => x.id === t.id ? t : x) : [t].concat(trips);
+    if(mode === 'db') Promise.resolve(dbNs.doc('data/users/'+uidVal+'/'+t.id).set(t)).catch(()=>{});
+    else saveLocal();
+    render();
+  }
+  function removeTrip(id){
+    trips = trips.filter(x => x.id !== id);
+    if(mode === 'db') Promise.resolve(dbNs.doc('data/users/'+uidVal+'/'+id).delete()).catch(()=>{});
+    else saveLocal();
+  }
+
+  async function init(){
+    let ns = null, id = null;
+    try{
+      const cl = window.claude;
+      if(cl){
+        ns = await cl.use('db');
+        const u = await cl.use('user');
+        id = u ? await u.id() : null;
+      }
+    }catch(e){}
+    if(ns && id){
+      mode = 'db'; dbNs = ns; uidVal = id;
+      ns.collection('data/users/'+id).onSnapshot(snap => {
+        trips = snap.docs.map(d => Object.assign({}, d.data(), {id: d.id})).sort((a,b) => (a.created||'') < (b.created||'') ? 1 : -1);
+        render();
+      });
+    }else{
+      mode = 'local';
+      trips = loadLocal();
+    }
+    render();
+  }
+
+  // ---------- views ----------
+  function render(){
+    if(view === 'new') app.innerHTML = viewNew();
+    else if(view === 'trip' && curTrip()) app.innerHTML = viewTrip(curTrip());
+    else { view = 'list'; app.innerHTML = viewList(); }
+  }
+
+  function header(right){
+    return `<header class="top">
+      <div><h1>Trip Budget</h1><div class="sub">${mode==='db' ? 'Your trips · only you can see these' : 'Saved in this browser'}</div></div>
+      <div>${right || ''}</div>
+    </header>`;
+  }
+
+  function viewList(){
+    const cards = trips.map(t => {
+      const days = tripDays(t), idx = curIdx(days);
+      const left = totalLeft(t, idx, days), budget = totalBudget(t), spent = totalSpent(t);
+      const pct = budget > 0 ? Math.min(100, spent / budget * 100) : 0;
+      return `<button class="trip-card" data-act="open" data-id="${esc(t.id)}">
+        <div class="label">${esc(t.country || '')} · ${esc(t.currency)}</div>
+        <div class="trip-title" style="font-size:18px;margin-top:6px">${esc(t.name)}</div>
+        <div class="small">${shortDate(t.start)} – ${shortDate(t.end)}</div>
+        <div class="big" style="font-size:22px">${money(t.currency, left)}</div>
+        <div class="small">left · ${home(left, t)}</div>
+        <div class="bar"><span style="width:${pct}%"></span></div>
+      </button>`;
+    }).join('');
+    const body = trips.length
+      ? `<section class="trips">${cards}<button class="trip-card newcard" data-act="new">+ New trip</button></section>`
+      : `<section class="card" style="text-align:center;padding:40px 20px">
+           <div class="big" style="font-size:22px">No trips yet</div>
+           <p class="hint" style="margin-top:8px">Create one for each trip, for yourself or for friends. Everyone who has the link makes their own, and nobody sees anyone else's.</p>
+           <button data-act="new">Create a trip</button>
+         </section>`;
+    return header('<button data-act="new">+ New trip</button>') + body;
+  }
+
+  function viewNew(){
+    if(!draft) draft = {name:'', country:'', currency:'CNY', start:todayIso(), end:addDays(todayIso(),6), rate:'', cats:defaultCats()};
+    const dl = CODES.map(c => `<option value="${c}">`).join('');
+    const catRows = draft.cats.map(c => `
+      <label class="f">${esc(c.name)}${c.note ? ' <span class="small">('+esc(c.note)+')</span>' : ''}
+        <div class="rowline">
+          <input type="number" min="0" step="1" data-draft-budget="${esc(c.id)}" value="${c.budget || ''}" placeholder="0">
+          <button type="button" class="del" data-act="draftrmcat" data-id="${esc(c.id)}" title="Remove section">×</button>
+        </div>
+      </label>`).join('');
+    return header('<button class="ghost" data-act="home">← Back</button>') + `
+      <section class="card panel">
+        <h2>New trip</h2>
+        <p class="hint">Works for any country and currency. Pick a currency and set the rate to Canadian dollars so the page can show C$ as well.</p>
+        <form id="newForm" class="grid" autocomplete="off">
+          <label class="f">Trip name<input name="name" value="${esc(draft.name)}" placeholder="e.g. Japan 2027" required></label>
+          <label class="f">Country<input name="country" value="${esc(draft.country)}" placeholder="e.g. Japan"></label>
+          <label class="f">Currency code<input name="currency" list="codes" value="${esc(draft.currency)}" maxlength="3" style="text-transform:uppercase"></label>
+          <label class="f">Rate: local per 1 C$<input name="rate" type="number" step="0.0001" min="0" value="${draft.rate}" placeholder="e.g. 4.63"></label>
+          <label class="f">Start<input name="start" type="date" value="${draft.start}"></label>
+          <label class="f">End<input name="end" type="date" value="${draft.end}"></label>
+        </form>
+        <div class="actions" style="margin-top:14px">
+          <button type="button" class="ghost" data-act="preset">Fill in my China trip</button>
+        </div>
+      </section>
+      <section class="card panel">
+        <h2>Budget sections</h2>
+        <p class="hint">Amounts are in the trip's currency. Add your own sections below.</p>
+        <div class="grid">${catRows}</div>
+        <div class="grid" style="margin-top:14px">
+          <label class="f">New section name<input id="newCatName" placeholder="e.g. Gifts for family"></label>
+          <label class="f">Budget<input id="newCatBudget" type="number" min="0" step="1" placeholder="0"></label>
+          <div class="actions" style="align-self:end"><button type="button" class="ghost" data-act="draftaddcat">Add section</button></div>
+        </div>
+        <div class="actions" style="margin-top:20px"><button data-act="create">Create trip</button></div>
+      </section>
+      <datalist id="codes">${dl}</datalist>`;
+  }
+
+  function viewTrip(t){
+    const days = tripDays(t), n = days.length, idx = curIdx(days);
+    const left = totalLeft(t, idx, days), spent = totalSpent(t), budget = totalBudget(t);
+    const inRange = todayIso() >= t.start && todayIso() <= t.end;
+    const dateDefault = sticky.date && sticky.date >= t.start && sticky.date <= t.end ? sticky.date : (inRange ? todayIso() : t.start);
+    const catDefault = sticky.cat && t.cats.some(c => c.id === sticky.cat) ? sticky.cat : t.cats[0].id;
+
+    const catCards = t.cats.map(c => {
+      const alloc = allocated(c, idx, n), sp = spentThrough(t, c.id, idx, days), l = alloc - sp, over = l < 0;
+      const pct = alloc > 0 ? Math.min(100, sp / alloc * 100) : 0;
+      return `<div class="card cat">
+        <div class="top"><h3>${esc(c.name)}</h3><span class="tag">${money(t.currency, c.budget)} trip</span></div>
+        <div class="label" style="margin-top:12px">Left</div>
+        <div class="big" style="font-size:24px;${over?'color:var(--redink)':''}">${money(t.currency, l)}</div>
+        <div class="small">${home(l, t)}${c.note ? ' · '+esc(c.note) : ''}</div>
+        <div class="bar"><span class="${over?'over':''}" style="width:${over?100:pct}%"></span></div>
+        <div class="split"><span>Spent ${money(t.currency, sp)}</span><span>${Math.round(pct)}% of pace</span></div>
+      </div>`;
+    }).join('');
+
+    const catOptions = t.cats.map(c => `<option value="${esc(c.id)}" ${c.id===catDefault?'selected':''}>${esc(c.name)}</option>`).join('');
+
+    const byDay = {};
+    t.tx.forEach(x => (byDay[x.date] = byDay[x.date] || []).push(x));
+    const list = t.tx.length ? Object.keys(byDay).sort().reverse().map(date => {
+      const rows = byDay[date].slice().reverse();
+      const daySum = rows.reduce((a,x) => a + x.amount, 0);
+      return `<div class="dayhead"><span>${longDate(date)}</span><span>${money(t.currency, daySum)} · ${home(daySum, t)}</span></div>` +
+        rows.map(x => {
+          const c = t.cats.find(k => k.id === x.cat);
+          return `<div class="tx">
+            <span class="txcat">${esc(c ? c.name : 'Removed section')}</span>
+            <span class="txitem ${x.item?'':'blank'}">${x.item ? esc(x.item) : 'no note'}</span>
+            <span class="txamt">${money(t.currency, x.amount)}</span>
+            <button class="del" data-act="deltx" data-id="${esc(x.id)}" title="Delete" aria-label="Delete">×</button>
+          </div>`;
+        }).join('');
+    }).join('') : `<div class="empty">No transactions yet. Add your first one above.</div>`;
+
+    const settingsRows = t.cats.map(c => `
+      <label class="f">${esc(c.name)} budget
+        <div class="rowline">
+          <input type="number" min="0" step="1" data-budget="${esc(c.id)}" value="${c.budget || 0}">
+          ${c.id.length > 6 ? `<button type="button" class="del" data-act="rmcat" data-id="${esc(c.id)}" title="Remove section">×</button>` : ''}
+        </div>
+      </label>`).join('');
+
+    return header(`<button class="ghost" data-act="home">← All trips</button>`) + `
+      <section class="summary">
+        <div class="card hero">
+          <div class="label">${esc(t.name)} · left now</div>
+          <div class="big">${money(t.currency, left)}</div>
+          <div class="small">${home(left, t)} · as of ${shortDate(days[idx] || t.start)}</div>
+        </div>
+        <div class="card">
+          <div class="label">Spent so far</div>
+          <div class="big">${money(t.currency, spent)}</div>
+          <div class="small">${home(spent, t)} · ${t.tx.length} transaction${t.tx.length===1?'':'s'}</div>
+        </div>
+        <div class="card">
+          <div class="label">Trip budget</div>
+          <div class="big">${money(t.currency, budget)}</div>
+          <div class="small">${home(budget, t)} · ${shortDate(t.start)} – ${shortDate(t.end)}</div>
+        </div>
+      </section>
+
+      <section class="cats">${catCards}</section>
+
+      <section class="card panel">
+        <h2>Add a transaction</h2>
+        <p class="hint">Add several in a row. Category and date stay put after each save.</p>
+        <form class="add" id="addTx" autocomplete="off">
+          <label class="f">Amount (${esc(t.currency)})<input name="amount" type="number" min="0.01" step="0.01" placeholder="78" required></label>
+          <label class="f">Category<select name="cat">${catOptions}</select></label>
+          <label class="f">Item<input name="item" maxlength="80" placeholder="e.g. bobo, cigarettes, museum ticket"></label>
+          <label class="f">Date<input name="date" type="date" min="${t.start}" max="${t.end}" value="${dateDefault}" required></label>
+          <button type="submit">Add</button>
+        </form>
+      </section>
+
+      <section class="card panel">
+        <h2>Transactions</h2>
+        <p class="hint">Newest days first. Only you can see this trip.</p>
+        ${list}
+      </section>
+
+      <section class="card panel">
+        <details ${settingsOpen ? 'open' : ''} data-settings>
+          <summary>Trip settings &amp; sections</summary>
+          <div class="grid">
+            <label class="f">Trip name<input data-field="name" value="${esc(t.name)}"></label>
+            <label class="f">Country<input data-field="country" value="${esc(t.country || '')}"></label>
+            <label class="f">Currency code<input data-field="currency" list="codes" maxlength="3" value="${esc(t.currency)}" style="text-transform:uppercase"></label>
+            <label class="f">Rate: ${esc(t.currency)} per 1 C$<input data-field="rate" type="number" step="0.0001" min="0" value="${t.rate || ''}"></label>
+            <label class="f">Start<input data-field="start" type="date" value="${t.start}"></label>
+            <label class="f">End<input data-field="end" type="date" value="${t.end}"></label>
+          </div>
+          <h3 style="margin:22px 0 8px;font-size:15px">Budget sections</h3>
+          <div class="grid">${settingsRows}</div>
+          <div class="grid" style="margin-top:14px">
+            <label class="f">New section name<input id="newCatName" placeholder="e.g. Gifts for family"></label>
+            <label class="f">Budget<input id="newCatBudget" type="number" min="0" step="1" placeholder="0"></label>
+            <div class="actions" style="align-self:end"><button type="button" class="ghost" data-act="addcat">Add section</button></div>
+          </div>
+          <div class="actions" style="margin-top:22px">
+            <button type="button" class="danger" data-act="deltrip">Delete this trip</button>
+          </div>
+        </details>
+      </section>
+      <datalist id="codes">${CODES.map(c => `<option value="${c}">`).join('')}</datalist>`;
+  }
+
+  // ---------- events (delegated) ----------
+  function validCode(c){ return /^[A-Z]{3}$/.test(String(c||'').toUpperCase()); }
+
+  app.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]');
+    if(!el) return;
+    const act = el.dataset.act;
+    if(act === 'home'){ view = 'list'; render(); }
+    else if(act === 'new'){ draft = null; view = 'new'; render(); }
+    else if(act === 'open'){ currentId = el.dataset.id; sticky = {cat:null, date:null}; settingsOpen = false; view = 'trip'; render(); }
+    else if(act === 'preset'){
+      const p = PRESET_CHINA;
+      draft.name = p.name; draft.country = p.country; draft.currency = p.currency; draft.start = p.start; draft.end = p.end; draft.rate = p.rate;
+      draft.cats = defaultCats().map(c => Object.assign(c, {budget: p.budgets[c.id] || 0}));
+      render();
+    }
+    else if(act === 'draftaddcat'){
+      const name = (document.getElementById('newCatName').value || '').trim();
+      const budget = parseFloat(document.getElementById('newCatBudget').value) || 0;
+      if(!name) return;
+      draft.cats.push({id:'c'+uid(), name, budget}); render();
+    }
+    else if(act === 'draftrmcat'){
+      draft.cats = draft.cats.filter(c => c.id !== el.dataset.id); render();
+    }
+    else if(act === 'create'){
+      const f = document.getElementById('newForm');
+      const name = (f.elements.name.value || '').trim();
+      const currency = (f.elements.currency.value || '').trim().toUpperCase();
+      const start = f.elements.start.value, end = f.elements.end.value;
+      if(!name || !validCode(currency) || !start || !end || end < start) { alert('Please fill in a name, a 3-letter currency code, and valid dates.'); return; }
+      const t = {id: uid(), created: new Date().toISOString(), name, country: (f.elements.country.value||'').trim(),
+                 currency, start, end, rate: parseFloat(f.elements.rate.value) || null, cats: draft.cats, tx: []};
+      draft = null; currentId = t.id; view = 'trip'; sticky = {cat:null, date:null};
+      writeTrip(t);
+    }
+    else if(act === 'addcat'){
+      const t = curTrip(); if(!t) return;
+      const name = (document.getElementById('newCatName').value || '').trim();
+      const budget = parseFloat(document.getElementById('newCatBudget').value) || 0;
+      if(!name) return;
+      t.cats = t.cats.concat([{id:'c'+uid(), name, budget}]);
+      settingsOpen = true; writeTrip(t);
+    }
+    else if(act === 'rmcat'){
+      const t = curTrip(); if(!t) return;
+      const id = el.dataset.id;
+      if(t.tx.some(x => x.cat === id)){ alert('This section has transactions. Delete or move them first.'); return; }
+      t.cats = t.cats.filter(c => c.id !== id);
+      settingsOpen = true; writeTrip(t);
+    }
+    else if(act === 'deltx'){
+      const t = curTrip(); if(!t) return;
+      t.tx = t.tx.filter(x => x.id !== el.dataset.id);
+      writeTrip(t);
+    }
+    else if(act === 'deltrip'){
+      const t = curTrip(); if(!t) return;
+      if(!confirm('Delete "'+t.name+'" and all its transactions?')) return;
+      removeTrip(t.id); view = 'list'; render();
+    }
+  });
+
+  app.addEventListener('submit', e => {
+    if(e.target.id === 'newForm'){ e.preventDefault(); return; }
+    if(e.target.id !== 'addTx') return;
+    e.preventDefault();
+    const t = curTrip(); if(!t) return;
+    const f = e.target;
+    const amount = parseFloat(f.elements.amount.value);
+    const date = f.elements.date.value;
+    const cat = f.elements.cat.value;
+    const item = (f.elements.item.value || '').trim();
+    if(!(amount > 0) || !date || date < t.start || date > t.end) return;
+    t.tx = t.tx.concat([{id: uid(), date, amount: Math.round(amount*100)/100, cat, item}]);
+    sticky = {cat, date};
+    writeTrip(t);
+  });
+
+  app.addEventListener('change', e => {
+    const el = e.target;
+    if(el.closest && el.closest('#newForm') && draft){
+      const f = document.getElementById('newForm');
+      draft.name = f.elements.name.value; draft.country = f.elements.country.value;
+      draft.currency = f.elements.currency.value.toUpperCase(); draft.rate = f.elements.rate.value;
+      draft.start = f.elements.start.value; draft.end = f.elements.end.value;
+      return;
+    }
+    if(el.dataset && el.dataset.draftBudget && draft){
+      const c = draft.cats.find(k => k.id === el.dataset.draftBudget);
+      if(c) c.budget = parseFloat(el.value) || 0;
+      return;
+    }
+    const t = curTrip(); if(!t) return;
+    const details = el.closest && el.closest('[data-settings]');
+    if(details) settingsOpen = true;
+    if(el.dataset && el.dataset.budget){
+      const c = t.cats.find(k => k.id === el.dataset.budget);
+      if(c){ c.budget = parseFloat(el.value) || 0; writeTrip(t); }
+      return;
+    }
+    if(el.dataset && el.dataset.field){
+      const k = el.dataset.field;
+      if(k === 'rate'){ t.rate = parseFloat(el.value) || null; }
+      else if(k === 'currency'){
+        const v = el.value.trim().toUpperCase();
+        if(!validCode(v)){ alert('Use a 3-letter currency code such as CNY, JPY or USD.'); render(); return; }
+        t[k] = v;
+      }
+      else if(k === 'start' || k === 'end'){
+        if(!el.value){ return; }
+        t[k] = el.value;
+      }
+      else { t[k] = el.value.trim(); }
+      writeTrip(t);
+    }
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>
